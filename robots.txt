@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://1p12345jp.github.io/sitemap.xml
