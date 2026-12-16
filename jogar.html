@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10182c">
+<title>CONTER-FPS | Arena</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#080d18;color:#fff;font-family:Inter,Arial,sans-serif;overflow:hidden}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:18px;left:20px;font-weight:900;letter-spacing:2px;font-size:20px;text-shadow:0 2px 12px #000}
+.status{position:absolute;top:18px;right:20px;background:#101b2ddd;border:1px solid #ffffff24;border-radius:12px;padding:10px 14px;font-size:13px;color:#c8d8f2}
+.cross{position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%)}
+.cross:before,.cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 5px #000}
+.cross:before{width:2px;height:12px;left:5px}.cross:after{height:2px;width:12px;top:5px}
+#panel{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#08101deF,#111d32dd);z-index:3}
+.card{width:min(92vw,480px);padding:32px;border:1px solid #ffffff24;border-radius:20px;background:#111b2cee;box-shadow:0 24px 80px #0009;text-align:center}
+.logo{font-size:clamp(32px,8vw,48px);font-weight:1000;letter-spacing:3px;margin:0 0 8px;color:#66e3ff}
+.card p{color:#bdcbe0;line-height:1.55}.card button{border:0;border-radius:10px;padding:14px 24px;background:linear-gradient(90deg,#00b8d9,#4778ff);color:white;font-size:16px;font-weight:800;cursor:pointer}
+.hint{font-size:12px!important;color:#8fa4c2!important;margin-top:18px}
+#notice{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);padding:9px 14px;background:#101b2ddd;border:1px solid #ffffff22;border-radius:9px;color:#dbe8fa;font-size:13px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><div class="top">CONTER-FPS</div><div class="status">PROTÓTIPO • ARENA 01</div><div class="cross"></div><div id="notice">WASD mover · Shift correr · Mouse olhar · Esc liberar mouse</div></div>
+<div id="panel"><div class="card"><h1 class="logo">CONTER-FPS</h1><p>Bem-vindo à primeira arena do seu jogo. Esta é a base inicial 3D, independente de qualquer servidor externo.</p><button id="start">ENTRAR NA ARENA</button><p class="hint">WASD para andar · Shift para correr · Mouse para olhar · Esc para pausar</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ac8e8);scene.fog=new THREE.Fog(0x8ac8e8,35,105);
+const camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,180);camera.position.set(0,2,12);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe6f7ff,0x53634d,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-12,24,10);sun.castShadow=true;scene.add(sun);
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(120,120),mat(0x526d50));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(120,60,0x78966d,0x617e5b);grid.position.y=.012;scene.add(grid);
+function block(x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+const wall=0x526779, crate=0xc18b50, accent=0x287c88;
+block(0,0,-27,58,7,2,wall);block(-29,0,0,2,7,56,wall);block(29,0,0,2,7,56,wall);block(0,0,28,58,7,2,wall);
+block(-13,0,-12,8,3,5,crate);block(12,0,-13,7,4,6,accent);block(0,0,-5,10,2.4,4,crate);
+block(-15,0,9,6,3.5,6,accent);block(14,0,10,8,3,5,crate);block(0,0,17,12,2,4,wall);
+block(-22,0,-20,4,2.5,4,accent);block(21,0,21,4,2.5,4,accent);
+const keys={};addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+let locked=false;const panel=document.querySelector('#panel');
+document.querySelector('#start').addEventListener('click',()=>renderer.domElement.requestPointerLock());
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;panel.style.display=locked?'none':'grid'});
+document.addEventListener('mousemove',e=>{if(!locked)return;camera.rotation.order='YXZ';camera.rotation.y-=e.movementX*.0022;camera.rotation.x-=e.movementY*.0022;camera.rotation.x=Math.max(-1.48,Math.min(1.48,camera.rotation.x))});
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(locked){const speed=(keys.ShiftLeft||keys.ShiftRight?11:6)*dt;const forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);forward.y=0;forward.normalize();const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);right.y=0;right.normalize();if(keys.KeyW||keys.ArrowUp)camera.position.addScaledVector(forward,speed);if(keys.KeyS||keys.ArrowDown)camera.position.addScaledVector(forward,-speed);if(keys.KeyA||keys.ArrowLeft)camera.position.addScaledVector(right,-speed);if(keys.KeyD||keys.ArrowRight)camera.position.addScaledVector(right,speed);camera.position.x=Math.max(-26,Math.min(26,camera.position.x));camera.position.z=Math.max(-25,Math.min(25,camera.position.z));camera.position.y=2;}renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
